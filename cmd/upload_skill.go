@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -16,7 +16,7 @@ var uploadAll bool
 var uploadSkillCmd = &cobra.Command{
 	Use:   "skill-upload [skillPath]",
 	Short: "Upload a skill to Nacos (as ZIP, creates an editing draft)",
-	Long:  help.SkillUpload.FormatForCLI("nacos-cli"),
+	Long:  help.SkillUpload.FormatForCLI("acp-cli"),
 	Args:  cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if len(args) == 0 {

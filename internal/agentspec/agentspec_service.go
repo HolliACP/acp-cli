@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/client"
+	"github.com/holliacp/acp-cli/internal/client"
 )
 
 // AgentSpecService handles agentspec-related operations
@@ -117,8 +117,7 @@ func (s *AgentSpecService) ListAgentSpecs(agentSpecName string, search string, p
 		params.Set("search", search)
 	}
 
-	listURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/agentspecs/list?%s",
-		s.client.ServerAddr, params.Encode())
+	listURL := s.client.BuildURL("/v3/admin/ai/agentspecs/list") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", listURL, nil)
 	if err != nil {
@@ -134,7 +133,7 @@ func (s *AgentSpecService) ListAgentSpecs(agentSpecName string, search string, p
 
 	if resp.StatusCode != 200 {
 		respBody, _ := io.ReadAll(resp.Body)
-		return nil, 0, client.ParseHTTPError(resp.StatusCode, respBody, "list agentspecs")
+		return nil, 0, s.client.FormatHTTPError(resp.StatusCode, respBody, "list agentspecs")
 	}
 
 	respBody, err := io.ReadAll(resp.Body)
@@ -193,8 +192,7 @@ func (s *AgentSpecService) GetAgentSpec(name, outputDir string, version, label s
 		params.Set("label", label)
 	}
 
-	apiURL := fmt.Sprintf("http://%s/nacos/v3/client/ai/agentspecs?%s",
-		s.client.ServerAddr, params.Encode())
+	apiURL := s.client.BuildURL("/v3/client/ai/agentspecs") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", apiURL, nil)
 	if err != nil {
@@ -214,7 +212,7 @@ func (s *AgentSpecService) GetAgentSpec(name, outputDir string, version, label s
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, respBody, "get agentspec")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "get agentspec")
 	}
 
 	var v3Resp V3Response
@@ -362,8 +360,7 @@ func (s *AgentSpecService) UploadAgentSpec(agentSpecPath string) error {
 	uploadParams := url.Values{}
 	uploadParams.Set("namespaceId", s.client.Namespace)
 	uploadParams.Set("overwrite", "false")
-	uploadURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/agentspecs/upload?%s",
-		s.client.ServerAddr, uploadParams.Encode())
+	uploadURL := s.client.BuildURL("/v3/admin/ai/agentspecs/upload") + "?" + uploadParams.Encode()
 	req, err := s.client.NewAuthedRequest("POST", uploadURL, body)
 	if err != nil {
 		return err
@@ -380,7 +377,7 @@ func (s *AgentSpecService) UploadAgentSpec(agentSpecPath string) error {
 
 	if resp.StatusCode != 200 {
 		respBody, _ := io.ReadAll(resp.Body)
-		return client.ParseHTTPError(resp.StatusCode, respBody, "upload agentspec")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "upload agentspec")
 	}
 
 	return nil
@@ -400,8 +397,7 @@ func (s *AgentSpecService) DescribeAgentSpec(agentSpecName string) (*AgentSpecDe
 	params.Set("namespaceId", s.client.Namespace)
 	params.Set("agentSpecName", agentSpecName)
 
-	describeURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/agentspecs?%s",
-		s.client.ServerAddr, params.Encode())
+	describeURL := s.client.BuildURL("/v3/admin/ai/agentspecs") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", describeURL, nil)
 	if err != nil {
@@ -421,7 +417,7 @@ func (s *AgentSpecService) DescribeAgentSpec(agentSpecName string) (*AgentSpecDe
 	}
 
 	if resp.StatusCode != 200 {
-		return nil, client.ParseHTTPError(resp.StatusCode, respBody, "describe agentspec")
+		return nil, s.client.FormatHTTPError(resp.StatusCode, respBody, "describe agentspec")
 	}
 
 	var v3Resp V3Response
@@ -455,8 +451,7 @@ func (s *AgentSpecService) SubmitAgentSpec(agentSpecName, version string) error 
 		params.Set("version", version)
 	}
 
-	submitURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/agentspecs/submit?%s",
-		s.client.ServerAddr, params.Encode())
+	submitURL := s.client.BuildURL("/v3/admin/ai/agentspecs/submit") + "?" + params.Encode()
 	req, err := s.client.NewAuthedRequest("POST", submitURL, nil)
 	if err != nil {
 		return err
@@ -475,7 +470,7 @@ func (s *AgentSpecService) SubmitAgentSpec(agentSpecName, version string) error 
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, respBody, "submit agentspec")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "submit agentspec")
 	}
 
 	var v3Resp V3Response
@@ -512,8 +507,7 @@ func (s *AgentSpecService) PublishAgentSpec(agentSpecName, version string, updat
 		params.Set("updateLatestLabel", "false")
 	}
 
-	publishURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/agentspecs/publish?%s",
-		s.client.ServerAddr, params.Encode())
+	publishURL := s.client.BuildURL("/v3/admin/ai/agentspecs/publish") + "?" + params.Encode()
 	req, err := s.client.NewAuthedRequest("POST", publishURL, nil)
 	if err != nil {
 		return err
@@ -532,7 +526,7 @@ func (s *AgentSpecService) PublishAgentSpec(agentSpecName, version string, updat
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, respBody, "publish agentspec")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "publish agentspec")
 	}
 
 	var v3Resp V3Response

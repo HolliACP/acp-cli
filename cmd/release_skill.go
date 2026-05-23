@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -18,7 +18,7 @@ var (
 var releaseSkillCmd = &cobra.Command{
 	Use:   "skill-release [skillName]",
 	Short: "Release an approved skill version (reviewing -> online)",
-	Long:  help.SkillRelease.FormatForCLI("nacos-cli"),
+	Long:  help.SkillRelease.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if skillReleaseVersion == "" {

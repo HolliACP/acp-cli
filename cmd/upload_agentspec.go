@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +17,7 @@ var agentSpecUploadAll bool
 var uploadAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-upload [agentSpecPath]",
 	Short: "Upload an agent spec to Nacos (as ZIP, creates an editing draft)",
-	Long:  help.AgentSpecUpload.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecUpload.FormatForCLI("acp-cli"),
 	Args:  cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if len(args) == 0 {

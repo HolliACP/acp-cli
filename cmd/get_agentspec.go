@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -21,7 +21,7 @@ var (
 var getAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-get [name...]",
 	Short: "Get one or more agent specs and download them locally",
-	Long:  help.AgentSpecGet.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecGet.FormatForCLI("acp-cli"),
 	Args:  cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		specNames := args

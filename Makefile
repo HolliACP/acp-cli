@@ -7,13 +7,13 @@
 .DEFAULT_GOAL := build
 
 # Binary name
-BINARY_NAME=nacos-cli
+BINARY_NAME=acp-cli
 
 # Build directory
 BUILD_DIR=build
 
 # Version
-VERSION?=1.0.4
+VERSION?=1.0.5
 
 # Git info
 COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
@@ -29,7 +29,7 @@ GOMOD=$(GOCMD) mod
 LDFLAGS=-s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
 help: ## Show help information
-	@echo "Nacos CLI Build Commands:"
+	@echo "ACP CLI Build Commands:"
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9._-]+:.*?## / {printf "\033[36m  make %-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the binary

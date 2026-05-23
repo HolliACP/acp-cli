@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/client"
+	"github.com/holliacp/acp-cli/internal/client"
 	"gopkg.in/yaml.v3"
 )
 
@@ -100,8 +100,7 @@ func (s *SkillService) ListSkills(skillName string, pageNo, pageSize int) ([]Ski
 		params.Set("skillName", skillName)
 	}
 
-	listURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/skills/list?%s",
-		s.client.ServerAddr, params.Encode())
+	listURL := s.client.BuildURL("/v3/admin/ai/skills/list") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", listURL, nil)
 	if err != nil {
@@ -117,7 +116,7 @@ func (s *SkillService) ListSkills(skillName string, pageNo, pageSize int) ([]Ski
 
 	if resp.StatusCode != 200 {
 		respBody, _ := io.ReadAll(resp.Body)
-		return nil, 0, client.ParseHTTPError(resp.StatusCode, respBody, "list skills")
+		return nil, 0, s.client.FormatHTTPError(resp.StatusCode, respBody, "list skills")
 	}
 
 	respBody, err := io.ReadAll(resp.Body)
@@ -156,8 +155,7 @@ func (s *SkillService) DescribeSkill(skillName string) (*SkillDetail, error) {
 	params.Set("namespaceId", s.client.Namespace)
 	params.Set("skillName", skillName)
 
-	describeURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/skills?%s",
-		s.client.ServerAddr, params.Encode())
+	describeURL := s.client.BuildURL("/v3/admin/ai/skills") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", describeURL, nil)
 	if err != nil {
@@ -177,7 +175,7 @@ func (s *SkillService) DescribeSkill(skillName string) (*SkillDetail, error) {
 	}
 
 	if resp.StatusCode != 200 {
-		return nil, client.ParseHTTPError(resp.StatusCode, respBody, "describe skill")
+		return nil, s.client.FormatHTTPError(resp.StatusCode, respBody, "describe skill")
 	}
 
 	var v3Resp V3Response
@@ -212,8 +210,7 @@ func (s *SkillService) GetSkill(skillName, outputDir string, version, label stri
 		params.Set("label", label)
 	}
 
-	apiURL := fmt.Sprintf("http://%s/nacos/v3/client/ai/skills?%s",
-		s.client.ServerAddr, params.Encode())
+	apiURL := s.client.BuildURL("/v3/client/ai/skills") + "?" + params.Encode()
 
 	req, err := s.client.NewAuthedRequest("GET", apiURL, nil)
 	if err != nil {
@@ -233,7 +230,7 @@ func (s *SkillService) GetSkill(skillName, outputDir string, version, label stri
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, zipBytes, "get skill")
+		return s.client.FormatHTTPError(resp.StatusCode, zipBytes, "get skill")
 	}
 
 	// Extract ZIP to output directory
@@ -363,8 +360,7 @@ func (s *SkillService) UploadSkill(skillPath string) error {
 	}
 
 	// Send HTTP request
-	uploadURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/skills/upload?namespaceId=%s",
-		s.client.ServerAddr, s.client.Namespace)
+	uploadURL := s.client.BuildURL("/v3/admin/ai/skills/upload") + "?namespaceId=" + url.QueryEscape(s.client.Namespace)
 	req, err := s.client.NewAuthedRequest("POST", uploadURL, body)
 	if err != nil {
 		return err
@@ -381,7 +377,7 @@ func (s *SkillService) UploadSkill(skillPath string) error {
 
 	if resp.StatusCode != 200 {
 		respBody, _ := io.ReadAll(resp.Body)
-		return client.ParseHTTPError(resp.StatusCode, respBody, "upload skill")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "upload skill")
 	}
 
 	return nil
@@ -411,8 +407,7 @@ func (s *SkillService) PublishSkill(skillName, version string, updateLatestLabel
 		params.Set("updateLatestLabel", "false")
 	}
 
-	publishURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/skills/publish?%s",
-		s.client.ServerAddr, params.Encode())
+	publishURL := s.client.BuildURL("/v3/admin/ai/skills/publish") + "?" + params.Encode()
 	req, err := s.client.NewAuthedRequest("POST", publishURL, nil)
 	if err != nil {
 		return err
@@ -431,7 +426,7 @@ func (s *SkillService) PublishSkill(skillName, version string, updateLatestLabel
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, respBody, "publish skill")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "publish skill")
 	}
 
 	var v3Resp V3Response
@@ -458,8 +453,7 @@ func (s *SkillService) SubmitSkill(skillName, version string) error {
 		params.Set("version", version)
 	}
 
-	submitURL := fmt.Sprintf("http://%s/nacos/v3/admin/ai/skills/submit?%s",
-		s.client.ServerAddr, params.Encode())
+	submitURL := s.client.BuildURL("/v3/admin/ai/skills/submit") + "?" + params.Encode()
 	req, err := s.client.NewAuthedRequest("POST", submitURL, nil)
 	if err != nil {
 		return err
@@ -478,7 +472,7 @@ func (s *SkillService) SubmitSkill(skillName, version string) error {
 	}
 
 	if resp.StatusCode != 200 {
-		return client.ParseHTTPError(resp.StatusCode, respBody, "submit skill")
+		return s.client.FormatHTTPError(resp.StatusCode, respBody, "submit skill")
 	}
 
 	var v3Resp V3Response

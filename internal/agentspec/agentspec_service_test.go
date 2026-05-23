@@ -2,7 +2,11 @@ package agentspec
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/holliacp/acp-cli/internal/client"
 )
 
 func TestBuildResourceRelativePath(t *testing.T) {
@@ -110,5 +114,30 @@ func TestAgentSpecResource_Metadata(t *testing.T) {
 
 	if size, ok := res.Metadata["size"]; !ok || size != "1024" {
 		t.Errorf("Expected size '1024', got %v", size)
+	}
+}
+
+func TestListAgentSpecsUsesFullServerURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/nacos/v3/admin/ai/agentspecs/list" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("namespaceId"); got != "test-ns" {
+			t.Fatalf("namespaceId = %q, want test-ns", got)
+		}
+		_ = json.NewEncoder(w).Encode(V3Response{Code: 0, Message: "success", Data: json.RawMessage(`{"totalCount":0,"pageNumber":1,"pagesAvailable":0,"pageItems":[]}`)})
+	}))
+	defer server.Close()
+
+	nacosClient, err := client.NewNacosClient(server.URL, "test-ns", client.AuthTypeNone, "", "", "", "", "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, total, err := NewAgentSpecService(nacosClient).ListAgentSpecs("", "", 1, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 0 || len(items) != 0 {
+		t.Fatalf("got total=%d len=%d, want zero results", total, len(items))
 	}
 }

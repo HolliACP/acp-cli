@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/nacos-group/nacos-cli/cmd"
+	"github.com/holliacp/acp-cli/cmd"
 )
 
 // Set via ldflags at build time.

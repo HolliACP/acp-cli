@@ -1,13 +1,13 @@
 {
-  "name": "@nacos-group/cli",
-  "version": "1.0.4",
+  "name": "@holliacp/acp-cli",
+  "version": "1.0.5",
   "description": "A command-line tool for managing Nacos configurations and AI skills",
   "bin": {
-    "nacos-cli": "./bin/cli.js"
+    "acp-cli": "bin/cli.js"
   },
   "files": [
     "bin",
-    "build/nacos-cli-*"
+    "build/acp-cli-*"
   ],
   "keywords": [
     "nacos",
@@ -20,7 +20,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nacos-group/nacos-cli.git"
+    "url": "git+https://github.com/holliacp/acp-cli.git"
   },
   "engines": {
     "node": ">=14.0.0"

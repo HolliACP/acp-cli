@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
 	"github.com/spf13/cobra"
 )
 
@@ -14,7 +14,7 @@ var agentSpecReviewVersion string
 var reviewAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-review [agentSpecName]",
 	Short: "Submit an agent spec draft for review (editing -> reviewing)",
-	Long:  help.AgentSpecReview.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecReview.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		nacosClient := mustNewNacosClient()

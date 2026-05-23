@@ -224,7 +224,7 @@ var (
 			"config-set application.yaml DEFAULT_GROUP --file ./application.yaml",
 			"",
 			"# Publish from stdin",
-			" echo 'key: value' | nacos-cli config-set app.yaml DEFAULT_GROUP",
+			" echo 'key: value' | acp-cli config-set app.yaml DEFAULT_GROUP",
 			"",
 			"# Publish JSON config",
 			"config-set skill.json skill_my-skill -f ./skill.json",

@@ -13,21 +13,26 @@ import (
 )
 
 const (
-	DefaultConfigDir = ".nacos-cli"
+	DefaultConfigDir = ".acp-cli"
 	DefaultProfile   = "default"
 	ConfigFileSuffix = ".conf"
+	// DefaultPort matches client.DefaultPort. Hard-coded here to avoid an
+	// import cycle (client depends on this package indirectly via cmd).
+	DefaultPort = 443
 )
 
-// Config represents the Nacos CLI configuration
+// Config represents the ACP CLI configuration
 type Config struct {
+	Server        string `yaml:"server,omitempty"`
 	Host          string `yaml:"host"`
 	Port          int    `yaml:"port"`
-	AuthType      string `yaml:"authType"` // nacos | aliyun | sts-hiclaw
+	AuthType      string `yaml:"authType"` // nacos | aliyun | sts-hiclaw | apikey
 	Username      string `yaml:"username"`
 	Password      string `yaml:"password"`
 	AccessKey     string `yaml:"accessKey"`     // Aliyun AK (AuthType=aliyun)
 	SecretKey     string `yaml:"secretKey"`     // Aliyun SK (AuthType=aliyun)
 	SecurityToken string `yaml:"securityToken"` // STS SecurityToken (legacy)
+	ApiKey        string `yaml:"apiKey"`        // Static API key (AuthType=apikey)
 	Namespace     string `yaml:"namespace"`
 }
 
@@ -75,7 +80,15 @@ func LoadConfig(configPath string) (*Config, error) {
 	return &config, nil
 }
 
-// GetServerAddr returns the server address in format "host:port"
+// GetServer returns the configured server input, preferring full server URL over host/port.
+func (c *Config) GetServer() string {
+	if strings.TrimSpace(c.Server) != "" {
+		return strings.TrimSpace(c.Server)
+	}
+	return c.GetServerAddr()
+}
+
+// GetServerAddr returns the server address in format "host:port".
 func (c *Config) GetServerAddr() string {
 	if c.Host == "" {
 		return ""
@@ -86,13 +99,13 @@ func (c *Config) GetServerAddr() string {
 		if strings.Contains(c.Host, ":") {
 			return c.Host
 		}
-		// Default to the standard Nacos port when only host is configured.
-		return fmt.Sprintf("%s:8848", c.Host)
+		// Default port when only host is configured.
+		return fmt.Sprintf("%s:%d", c.Host, DefaultPort)
 	}
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)
 }
 
-// GetConfigDir returns the default config directory path (~/.nacos-cli)
+// GetConfigDir returns the default config directory path (~/.acp-cli)
 func GetConfigDir() (string, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
@@ -102,7 +115,7 @@ func GetConfigDir() (string, error) {
 }
 
 // GetProfileConfigPath returns the config file path for a given profile
-// e.g., profile="dev" -> ~/.nacos-cli/dev.conf
+// e.g., profile="dev" -> ~/.acp-cli/dev.conf
 func GetProfileConfigPath(profile string) (string, error) {
 	if profile == "" {
 		profile = DefaultProfile
@@ -128,8 +141,7 @@ func EnsureConfigDir() error {
 
 // IsComplete checks if the configuration has all required fields for authentication
 func (c *Config) IsComplete() bool {
-	// Host is always required
-	if c.Host == "" {
+	if c.Server == "" && c.Host == "" {
 		return false
 	}
 
@@ -150,6 +162,10 @@ func (c *Config) IsComplete() bool {
 		return true
 	}
 
+	if authType == "apikey" {
+		return c.ApiKey != ""
+	}
+
 	// Nacos auth requires username and password
 	return c.Username != "" && c.Password != ""
 }
@@ -158,8 +174,8 @@ func (c *Config) IsComplete() bool {
 func (c *Config) GetMissingFields() []string {
 	var missing []string
 
-	if c.Host == "" {
-		missing = append(missing, "host")
+	if c.Server == "" && c.Host == "" {
+		missing = append(missing, "server or host")
 	}
 
 	authType := strings.ToLower(c.AuthType)
@@ -178,6 +194,10 @@ func (c *Config) GetMissingFields() []string {
 		}
 	} else if authType == "sts-url" || authType == "sts-hiclaw" {
 		// sts-hiclaw credentials are fetched dynamically; no config fields required
+	} else if authType == "apikey" {
+		if c.ApiKey == "" {
+			missing = append(missing, "apiKey")
+		}
 	} else {
 		// Nacos auth
 		if c.Username == "" {
@@ -249,6 +269,9 @@ func (c *Config) EncryptSensitiveFields() error {
 	if c.SecurityToken, err = encryptValue(c.SecurityToken); err != nil {
 		return fmt.Errorf("securityToken: %w", err)
 	}
+	if c.ApiKey, err = encryptValue(c.ApiKey); err != nil {
+		return fmt.Errorf("apiKey: %w", err)
+	}
 	return nil
 }
 
@@ -270,6 +293,9 @@ func (c *Config) DecryptSensitiveFields() error {
 	if c.SecurityToken, err = decryptValue(c.SecurityToken); err != nil {
 		return fmt.Errorf("securityToken: %w", err)
 	}
+	if c.ApiKey, err = decryptValue(c.ApiKey); err != nil {
+		return fmt.Errorf("apiKey: %w", err)
+	}
 	return nil
 }
 
@@ -280,6 +306,7 @@ func (c *Config) hasPlaintextSensitiveFields() bool {
 		c.AccessKey,
 		c.SecretKey,
 		c.SecurityToken,
+		c.ApiKey,
 	} {
 		if value != "" && !isEncryptedValue(value) {
 			return true
@@ -304,31 +331,40 @@ func configFileHasPlaintextSensitiveFields(configPath string) (bool, error) {
 func (c *Config) PromptForMissingFields() error {
 	reader := bufio.NewReader(os.Stdin)
 
-	// Prompt for host if missing
-	if c.Host == "" {
-		fmt.Print("Enter Nacos host [market.hiclaw.io]: ")
+	if c.Server == "" && c.Host == "" {
+		fmt.Print("Enter Nacos server URL (optional, e.g. https://acp-store.hollicube.com): ")
+		input, err := reader.ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("failed to read server: %w", err)
+		}
+		c.Server = strings.TrimSpace(input)
+	}
+
+	// Prompt for host if missing and server URL was not provided
+	if c.Server == "" && c.Host == "" {
+		fmt.Print("Enter Nacos host [acp-store.hollicube.com]: ")
 		input, err := reader.ReadString('\n')
 		if err != nil {
 			return fmt.Errorf("failed to read host: %w", err)
 		}
 		input = strings.TrimSpace(input)
 		if input == "" {
-			c.Host = "market.hiclaw.io"
+			c.Host = "acp-store.hollicube.com"
 		} else {
 			c.Host = input
 		}
 	}
 
-	// Prompt for port if not set
-	if c.Port == 0 {
-		fmt.Print("Enter Nacos port [80]: ")
+	// Prompt for port if not set and server URL was not provided
+	if c.Server == "" && c.Port == 0 {
+		fmt.Printf("Enter Nacos port [%d]: ", DefaultPort)
 		input, err := reader.ReadString('\n')
 		if err != nil {
 			return fmt.Errorf("failed to read port: %w", err)
 		}
 		input = strings.TrimSpace(input)
 		if input == "" {
-			c.Port = 80
+			c.Port = DefaultPort
 		} else {
 			port, err := strconv.Atoi(input)
 			if err != nil {
@@ -340,7 +376,7 @@ func (c *Config) PromptForMissingFields() error {
 
 	// Prompt for auth type if not set
 	if c.AuthType == "" {
-		fmt.Print("Enter auth type (none/nacos/aliyun/sts-hiclaw) [none]: ")
+		fmt.Print("Enter auth type (none/nacos/aliyun/sts-hiclaw/apikey) [none]: ")
 		input, err := reader.ReadString('\n')
 		if err != nil {
 			return fmt.Errorf("failed to read auth type: %w", err)
@@ -348,13 +384,13 @@ func (c *Config) PromptForMissingFields() error {
 		input = strings.TrimSpace(strings.ToLower(input))
 		if input == "" {
 			c.AuthType = "none"
-		} else if input == "none" || input == "nacos" || input == "aliyun" || input == "sts-hiclaw" || input == "sts-url" {
+		} else if input == "none" || input == "nacos" || input == "aliyun" || input == "sts-hiclaw" || input == "sts-url" || input == "apikey" {
 			if input == "sts-url" {
 				input = "sts-hiclaw"
 			}
 			c.AuthType = input
 		} else {
-			return fmt.Errorf("invalid auth type: %s (must be 'none', 'nacos', 'aliyun' or 'sts-hiclaw')", input)
+			return fmt.Errorf("invalid auth type: %s (must be 'none', 'nacos', 'aliyun', 'sts-hiclaw' or 'apikey')", input)
 		}
 	}
 
@@ -376,6 +412,14 @@ func (c *Config) PromptForMissingFields() error {
 			c.SecretKey = readPassword(reader)
 			if c.SecretKey == "" {
 				return fmt.Errorf("secret key is required for %s auth", c.AuthType)
+			}
+		}
+	} else if c.AuthType == "apikey" {
+		if c.ApiKey == "" {
+			fmt.Print("Enter API key: ")
+			c.ApiKey = readPassword(reader)
+			if c.ApiKey == "" {
+				return fmt.Errorf("api key is required for %s auth", c.AuthType)
 			}
 		}
 	} else if c.AuthType == "nacos" {
@@ -509,43 +553,63 @@ func (c *Config) PromptForUpdate() error {
 		return val
 	}
 
-	// Host
-	currentHost := formatCurrent(c.Host, false)
-	if currentHost != "" {
-		fmt.Printf("Enter Nacos host [%s]: ", currentHost)
+	// Server URL
+	currentServer := formatCurrent(c.Server, false)
+	if currentServer != "" {
+		fmt.Printf("Enter Nacos server URL [%s] (press Enter to keep, '-' to use host/port): ", currentServer)
 	} else {
-		fmt.Print("Enter Nacos host [market.hiclaw.io]: ")
+		fmt.Print("Enter Nacos server URL (optional, e.g. https://acp-store.hollicube.com): ")
 	}
 	input, err := reader.ReadString('\n')
 	if err != nil {
-		return fmt.Errorf("failed to read host: %w", err)
+		return fmt.Errorf("failed to read server: %w", err)
 	}
 	input = strings.TrimSpace(input)
-	if input != "" {
-		c.Host = input
-	} else if c.Host == "" {
-		c.Host = "market.hiclaw.io"
+	if input == "-" {
+		c.Server = ""
+	} else if input != "" {
+		c.Server = input
 	}
 
-	// Port
-	currentPort := "80"
-	if c.Port > 0 {
-		currentPort = strconv.Itoa(c.Port)
-	}
-	fmt.Printf("Enter Nacos port [%s]: ", currentPort)
-	input, err = reader.ReadString('\n')
-	if err != nil {
-		return fmt.Errorf("failed to read port: %w", err)
-	}
-	input = strings.TrimSpace(input)
-	if input != "" {
-		port, err := strconv.Atoi(input)
-		if err != nil {
-			return fmt.Errorf("invalid port number: %w", err)
+	if c.Server == "" {
+		// Host
+		currentHost := formatCurrent(c.Host, false)
+		if currentHost != "" {
+			fmt.Printf("Enter Nacos host [%s]: ", currentHost)
+		} else {
+			fmt.Print("Enter Nacos host [acp-store.hollicube.com]: ")
 		}
-		c.Port = port
-	} else if c.Port == 0 {
-		c.Port = 80
+		input, err := reader.ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("failed to read host: %w", err)
+		}
+		input = strings.TrimSpace(input)
+		if input != "" {
+			c.Host = input
+		} else if c.Host == "" {
+			c.Host = "acp-store.hollicube.com"
+		}
+
+		// Port
+		currentPort := strconv.Itoa(DefaultPort)
+		if c.Port > 0 {
+			currentPort = strconv.Itoa(c.Port)
+		}
+		fmt.Printf("Enter Nacos port [%s]: ", currentPort)
+		input, err = reader.ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("failed to read port: %w", err)
+		}
+		input = strings.TrimSpace(input)
+		if input != "" {
+			port, err := strconv.Atoi(input)
+			if err != nil {
+				return fmt.Errorf("invalid port number: %w", err)
+			}
+			c.Port = port
+		} else if c.Port == 0 {
+			c.Port = DefaultPort
+		}
 	}
 
 	// Auth type
@@ -553,15 +617,15 @@ func (c *Config) PromptForUpdate() error {
 	if currentAuthType == "" {
 		currentAuthType = "none"
 	}
-	fmt.Printf("Enter auth type (none/nacos/aliyun/sts-hiclaw) [%s]: ", currentAuthType)
+	fmt.Printf("Enter auth type (none/nacos/aliyun/sts-hiclaw/apikey) [%s]: ", currentAuthType)
 	input, err = reader.ReadString('\n')
 	if err != nil {
 		return fmt.Errorf("failed to read auth type: %w", err)
 	}
 	input = strings.TrimSpace(strings.ToLower(input))
 	if input != "" {
-		if input != "none" && input != "nacos" && input != "aliyun" && input != "sts-hiclaw" && input != "sts-url" {
-			return fmt.Errorf("invalid auth type: %s (must be 'none', 'nacos', 'aliyun' or 'sts-hiclaw')", input)
+		if input != "none" && input != "nacos" && input != "aliyun" && input != "sts-hiclaw" && input != "sts-url" && input != "apikey" {
+			return fmt.Errorf("invalid auth type: %s (must be 'none', 'nacos', 'aliyun', 'sts-hiclaw' or 'apikey')", input)
 		}
 		if input == "sts-url" {
 			input = "sts-hiclaw"
@@ -608,6 +672,20 @@ func (c *Config) PromptForUpdate() error {
 	} else if c.AuthType == "sts-hiclaw" {
 		// sts-hiclaw: credentials fetched dynamically from HICLAW_CONTROLLER_URL env var
 		fmt.Println("Note: sts-hiclaw credentials are obtained from HICLAW_CONTROLLER_URL and HICLAW_AUTH_TOKEN_FILE environment variables.")
+	} else if c.AuthType == "apikey" {
+		// API key
+		if c.ApiKey != "" {
+			fmt.Print("Enter API key [******] (press Enter to keep current): ")
+		} else {
+			fmt.Print("Enter API key: ")
+		}
+		newKey := readPassword(reader)
+		if newKey != "" {
+			c.ApiKey = newKey
+		}
+		if c.ApiKey == "" {
+			return fmt.Errorf("api key is required for %s auth", c.AuthType)
+		}
 	} else if c.AuthType == "nacos" {
 		// Nacos auth - Username
 		currentUser := formatCurrent(c.Username, true)

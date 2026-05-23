@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +19,7 @@ var skillDescribeOutput string // pretty (default) | json
 var describeSkillCmd = &cobra.Command{
 	Use:   "skill-describe [skillName]",
 	Short: "Show detailed info of a skill, including version list and per-version status",
-	Long:  help.SkillDescribe.FormatForCLI("nacos-cli"),
+	Long:  help.SkillDescribe.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		nacosClient := mustNewNacosClient()

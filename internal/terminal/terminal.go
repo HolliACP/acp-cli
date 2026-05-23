@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/chzyer/readline"
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/client"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/client"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
 )
 
 const defaultDescLimit = 200
@@ -162,7 +162,7 @@ func completer() *readline.PrefixCompleter {
 // Start starts the interactive terminal
 func (t *Terminal) Start() error {
 	// Configure readline
-	historyFile := filepath.Join(os.TempDir(), ".nacos-cli-history")
+	historyFile := filepath.Join(os.TempDir(), ".acp-cli-history")
 
 	rl, err := readline.NewEx(&readline.Config{
 		Prompt:          t.getPrompt(),
@@ -206,7 +206,7 @@ func (t *Terminal) Start() error {
 // printWelcome prints welcome message
 func (t *Terminal) printWelcome() {
 	fmt.Println("\033[36m╔════════════════════════════════════════════════════════╗\033[0m")
-	fmt.Println("\033[36m║\033[0m                  \033[1mNacos CLI Terminal\033[0m                   \033[36m║\033[0m")
+	fmt.Println("\033[36m║\033[0m                  \033[1mACP CLI Terminal\033[0m                   \033[36m║\033[0m")
 	fmt.Println("\033[36m╚════════════════════════════════════════════════════════╝\033[0m")
 	fmt.Printf("\033[33mServer:\033[0m %s\n", t.client.ServerAddr)
 	if t.client.Namespace != "" {

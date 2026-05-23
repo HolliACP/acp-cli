@@ -22,6 +22,7 @@ const (
 	AuthTypeNacos    = "nacos"      // Username/password authentication
 	AuthTypeAliyun   = "aliyun"     // AccessKey/SecretKey authentication
 	AuthTypeStsToken = "sts-hiclaw" // STS temporary credential via Hiclaw controller
+	AuthTypeApiKey   = "apikey"     // Static API key as long-lived Bearer token
 )
 
 // defaultStsCredTTL is used when the STS endpoint omits both expires_in_sec
@@ -41,6 +42,7 @@ type stsTokenResponse struct {
 // NacosClient represents a Nacos API client
 type NacosClient struct {
 	ServerAddr       string
+	BaseURL          string
 	Namespace        string
 	AuthType         string
 	Username         string
@@ -50,6 +52,7 @@ type NacosClient struct {
 	SecurityToken    string // STS temporary security token
 	StsURL           string // STS credential endpoint URL (AuthType=sts-hiclaw)
 	StsAuthToken     string // Bearer token for Hiclaw controller authentication
+	ApiKey           string // Static long-lived API key (AuthType=apikey)
 	AccessToken      string
 	TokenExpireAt    time.Time
 	stsCredExpireAt  time.Time // expiration time of STS credentials
@@ -84,6 +87,9 @@ type V3Response struct {
 
 // ParseHTTPError converts an HTTP error response into a user-friendly error message.
 // It handles common HTTP status codes with actionable hints.
+//
+// Prefer (*NacosClient).FormatHTTPError for callers that have a client handle,
+// since that variant injects auth-mode-specific guidance (e.g. apikey-expired hints).
 func ParseHTTPError(statusCode int, body []byte, operation string) error {
 	// Try to extract message from v3 response body
 	serverMsg := ""
@@ -135,9 +141,26 @@ func ParseHTTPError(statusCode int, body []byte, operation string) error {
 	}
 }
 
+// FormatHTTPError wraps ParseHTTPError with auth-mode-specific hints. For
+// apikey mode a 401/403 typically means the key was rotated or revoked, so
+// the caller should be told to run `acp-cli profile edit` to update it.
+func (c *NacosClient) FormatHTTPError(statusCode int, body []byte, operation string) error {
+	err := ParseHTTPError(statusCode, body, operation)
+	if statusCode != 401 && statusCode != 403 {
+		return err
+	}
+	switch c.AuthType {
+	case AuthTypeApiKey:
+		return fmt.Errorf("%w\nHint: apikey may be expired or revoked — run 'acp-cli profile edit' to update it", err)
+	case AuthTypeNacos:
+		return fmt.Errorf("%w\nHint: username/password may be wrong or token rejected — run 'acp-cli profile edit' to update", err)
+	}
+	return err
+}
+
 // NewNacosClient creates a new Nacos client with automatic authentication.
 // Returns an error if login is required but fails (e.g. wrong credentials).
-func NewNacosClient(serverAddr, namespace, authType, username, password, accessKey, secretKey, securityToken, stsURL, stsAuthToken string, opts ...func(*NacosClient)) (*NacosClient, error) {
+func NewNacosClient(serverAddr, namespace, authType, username, password, accessKey, secretKey, securityToken, stsURL, stsAuthToken, apiKey string, opts ...func(*NacosClient)) (*NacosClient, error) {
 	if namespace == "" {
 		namespace = "public"
 	}
@@ -146,6 +169,8 @@ func NewNacosClient(serverAddr, namespace, authType, username, password, accessK
 			authType = AuthTypeStsToken
 		} else if accessKey != "" && secretKey != "" {
 			authType = AuthTypeAliyun
+		} else if apiKey != "" {
+			authType = AuthTypeApiKey
 		} else if username != "" && password != "" {
 			authType = AuthTypeNacos
 		} else {
@@ -153,8 +178,14 @@ func NewNacosClient(serverAddr, namespace, authType, username, password, accessK
 		}
 	}
 
+	baseURL, err := NormalizeServerBaseURL(serverAddr)
+	if err != nil {
+		return nil, err
+	}
+
 	c := &NacosClient{
 		ServerAddr:    serverAddr,
+		BaseURL:       baseURL,
 		Namespace:     namespace,
 		AuthType:      authType,
 		Username:      username,
@@ -164,6 +195,7 @@ func NewNacosClient(serverAddr, namespace, authType, username, password, accessK
 		SecurityToken: securityToken,
 		StsURL:        stsURL,
 		StsAuthToken:  stsAuthToken,
+		ApiKey:        apiKey,
 		httpClient:    resty.New(),
 	}
 
@@ -176,6 +208,14 @@ func NewNacosClient(serverAddr, namespace, authType, username, password, accessK
 		if err := c.login(); err != nil {
 			return nil, fmt.Errorf("login failed: %w", err)
 		}
+	case AuthTypeApiKey:
+		if c.ApiKey == "" {
+			return nil, fmt.Errorf("apikey auth requires --apikey or profile apiKey field")
+		}
+		// Treat the api key as a long-lived AccessToken. TokenExpireAt stays
+		// zero so EnsureTokenValid never attempts to refresh — there is no
+		// refresh endpoint, so failure surfaces as 401/403 with a clear hint.
+		c.AccessToken = c.ApiKey
 	case AuthTypeStsToken:
 		if c.StsURL != "" {
 			if err := c.fetchStsCredentials(); err != nil {
@@ -186,12 +226,21 @@ func NewNacosClient(serverAddr, namespace, authType, username, password, accessK
 	return c, nil
 }
 
+// usesBearerToken reports whether the current auth mode authenticates by
+// injecting an Authorization: Bearer <token> header. Covers both nacos
+// (username/password -> accessToken) and apikey (static long-lived token).
+func (c *NacosClient) usesBearerToken() bool {
+	return (c.AuthType == AuthTypeNacos || c.AuthType == AuthTypeApiKey) && c.AccessToken != ""
+}
+
 // isLocalAddr checks if the server address is localhost
 func (c *NacosClient) isLocalAddr() bool {
-	addr := strings.ToLower(c.ServerAddr)
-	return strings.HasPrefix(addr, "127.0.0.1") ||
-		strings.HasPrefix(addr, "localhost") ||
-		strings.HasPrefix(addr, "0.0.0.0")
+	u, err := url.Parse(c.BaseURL)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == "127.0.0.1" || host == "localhost" || host == "0.0.0.0"
 }
 
 // login attempts to authenticate with Nacos server using v3 API first, then falls back to v1.
@@ -204,7 +253,7 @@ func (c *NacosClient) login() error {
 	// Prefer v3 login. If we've previously determined v1 only, skip v3.
 	tryV3 := c.authLoginVersion == "" || c.authLoginVersion == "v3"
 	if tryV3 {
-		u := fmt.Sprintf("http://%s/nacos/v3/auth/user/login", c.ServerAddr)
+		u := c.BuildURL("/v3/auth/user/login")
 		resp, err := c.httpClient.R().SetFormData(form).Post(u)
 		if err != nil {
 			if !isLocal {
@@ -219,7 +268,7 @@ func (c *NacosClient) login() error {
 	}
 
 	// Fallback to v1 login if v3 is unavailable (e.g., older Nacos versions).
-	u := fmt.Sprintf("http://%s/nacos/v1/auth/login", c.ServerAddr)
+	u := c.BuildURL("/v1/auth/login")
 	resp, err := c.httpClient.R().SetFormData(form).Post(u)
 	if err != nil {
 		if !isLocal {
@@ -284,6 +333,9 @@ func (c *NacosClient) EnsureTokenValid() error {
 		if !c.TokenExpireAt.IsZero() && time.Now().Add(5*time.Second).After(c.TokenExpireAt) {
 			return c.login()
 		}
+	case AuthTypeApiKey:
+		// Static api key has no refresh path; rely on 401/403 hint when stale.
+		return nil
 	}
 	return nil
 }
@@ -418,8 +470,8 @@ func (c *NacosClient) NewAuthedRequest(method, url string, body io.Reader) (*htt
 	if err != nil {
 		return nil, err
 	}
-	// Bearer token (nacos auth)
-	if c.AccessToken != "" {
+	// Bearer token (nacos password-login or apikey)
+	if c.usesBearerToken() {
 		req.Header.Set("Authorization", "Bearer "+c.AccessToken)
 	}
 	// SPAS headers (aliyun/sts-hiclaw auth): tenant=namespaceId, group=DEFAULT_GROUP
@@ -495,10 +547,10 @@ func (c *NacosClient) ListConfigs(dataID, groupName, namespaceID string, pageNo,
 		params.Set("namespaceId", ns)
 	}
 
-	v3URL := fmt.Sprintf("http://%s/nacos/v3/admin/cs/config/list", c.ServerAddr)
+	v3URL := c.BuildURL("/v3/admin/cs/config/list")
 	resp, err := c.doWithStsRetry(func() (*resty.Response, error) {
 		req := c.httpClient.R().SetQueryString(params.Encode())
-		if c.AuthType == AuthTypeNacos && c.AccessToken != "" {
+		if c.usesBearerToken() {
 			req.SetHeader("Authorization", fmt.Sprintf("Bearer %s", c.AccessToken))
 		}
 		c.setSpasHeaders(req, ns, groupName)
@@ -510,7 +562,7 @@ func (c *NacosClient) ListConfigs(dataID, groupName, namespaceID string, pageNo,
 	}
 
 	if resp.StatusCode() != 200 {
-		return nil, ParseHTTPError(resp.StatusCode(), resp.Body(), "list configs")
+		return nil, c.FormatHTTPError(resp.StatusCode(), resp.Body(), "list configs")
 	}
 
 	var v3Resp V3Response
@@ -551,7 +603,7 @@ func (c *NacosClient) listConfigsV1(dataID, groupName, namespace string, pageNo,
 		params.Set("accessToken", c.AccessToken)
 	}
 
-	v1URL := fmt.Sprintf("http://%s/nacos/v1/cs/configs", c.ServerAddr)
+	v1URL := c.BuildURL("/v1/cs/configs")
 	resp, err := c.doWithStsRetry(func() (*resty.Response, error) {
 		req := c.httpClient.R().SetQueryString(params.Encode())
 		c.setSpasHeaders(req, namespace, groupName)
@@ -563,7 +615,7 @@ func (c *NacosClient) listConfigsV1(dataID, groupName, namespace string, pageNo,
 	}
 
 	if resp.StatusCode() != 200 {
-		return nil, ParseHTTPError(resp.StatusCode(), resp.Body(), "list configs (v1)")
+		return nil, c.FormatHTTPError(resp.StatusCode(), resp.Body(), "list configs (v1)")
 	}
 
 	var configList ConfigListResponse
@@ -592,10 +644,10 @@ func (c *NacosClient) GetConfig(dataID, group string) (string, error) {
 		params.Set("namespaceId", ns)
 	}
 
-	apiURL := fmt.Sprintf("http://%s/nacos/v3/client/cs/config", c.ServerAddr)
+	apiURL := c.BuildURL("/v3/client/cs/config")
 	resp, err := c.doWithStsRetry(func() (*resty.Response, error) {
 		req := c.httpClient.R().SetQueryString(params.Encode())
-		if c.AuthType == AuthTypeNacos && c.AccessToken != "" {
+		if c.usesBearerToken() {
 			req.SetHeader("Authorization", fmt.Sprintf("Bearer %s", c.AccessToken))
 		}
 		c.setSpasHeaders(req, c.Namespace, group)
@@ -607,7 +659,7 @@ func (c *NacosClient) GetConfig(dataID, group string) (string, error) {
 	}
 
 	if resp.StatusCode() != 200 {
-		return "", ParseHTTPError(resp.StatusCode(), resp.Body(), "get config")
+		return "", c.FormatHTTPError(resp.StatusCode(), resp.Body(), "get config")
 	}
 
 	// Parse v3 response
@@ -649,10 +701,10 @@ func (c *NacosClient) PublishConfig(dataID, group, content string) error {
 		params["namespaceId"] = c.Namespace
 	}
 
-	apiURL := fmt.Sprintf("http://%s/nacos/v3/admin/cs/config", c.ServerAddr)
+	apiURL := c.BuildURL("/v3/admin/cs/config")
 	resp, err := c.doWithStsRetry(func() (*resty.Response, error) {
 		req := c.httpClient.R().SetFormData(params)
-		if c.AuthType == AuthTypeNacos && c.AccessToken != "" {
+		if c.usesBearerToken() {
 			req.SetHeader("Authorization", fmt.Sprintf("Bearer %s", c.AccessToken))
 		}
 		c.setSpasHeaders(req, c.Namespace, group)
@@ -664,7 +716,7 @@ func (c *NacosClient) PublishConfig(dataID, group, content string) error {
 	}
 
 	if resp.StatusCode() != 200 {
-		return ParseHTTPError(resp.StatusCode(), resp.Body(), "publish config")
+		return c.FormatHTTPError(resp.StatusCode(), resp.Body(), "publish config")
 	}
 
 	var v3Resp V3Response

@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/nacos-group/nacos-cli/internal/terminal"
+	"github.com/holliacp/acp-cli/internal/terminal"
 	"github.com/spf13/cobra"
 )
 

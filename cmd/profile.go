@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/client"
-	"github.com/nacos-group/nacos-cli/internal/config"
-	"github.com/nacos-group/nacos-cli/internal/terminal"
+	"github.com/holliacp/acp-cli/internal/client"
+	"github.com/holliacp/acp-cli/internal/config"
+	"github.com/holliacp/acp-cli/internal/terminal"
 	"github.com/spf13/cobra"
 )
 
@@ -18,10 +18,10 @@ var profileCmd = &cobra.Command{
 	Long: `Manage configuration profiles for different environments.
 
 Examples:
-  nacos-cli profile edit           # Edit default config
-  nacos-cli profile edit dev       # Edit dev config
-  nacos-cli profile show           # Show default config
-  nacos-cli profile show dev       # Show dev config`,
+  acp-cli profile edit           # Edit default config
+  acp-cli profile edit dev       # Edit dev config
+  acp-cli profile show           # Show default config
+  acp-cli profile show dev       # Show dev config`,
 }
 
 var profileEditCmd = &cobra.Command{
@@ -30,9 +30,9 @@ var profileEditCmd = &cobra.Command{
 	Long: `Interactively edit a configuration profile.
 
 Examples:
-  nacos-cli profile edit           # Edit default config
-  nacos-cli profile edit dev       # Edit dev config
-  nacos-cli profile edit prod      # Edit prod config`,
+  acp-cli profile edit           # Edit default config
+  acp-cli profile edit dev       # Edit dev config
+  acp-cli profile edit prod      # Edit prod config`,
 	Args: cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		// Get profile name from args
@@ -112,7 +112,7 @@ Examples:
 				stsAuthTokenVal = strings.TrimSpace(string(data))
 			}
 			nacosClient, err := client.NewNacosClient(
-				cfg.GetServerAddr(),
+				cfg.GetServer(),
 				cfg.Namespace,
 				cfg.AuthType,
 				cfg.Username,
@@ -122,6 +122,7 @@ Examples:
 				cfg.SecurityToken,
 				stsURLVal,
 				stsAuthTokenVal,
+				cfg.ApiKey,
 			)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -133,7 +134,7 @@ Examples:
 				os.Exit(1)
 			}
 		} else {
-			fmt.Printf("\nTo use this profile, run: nacos-cli --profile %s\n", profileName)
+			fmt.Printf("\nTo use this profile, run: acp-cli --profile %s\n", profileName)
 		}
 	},
 }
@@ -144,9 +145,9 @@ var profileShowCmd = &cobra.Command{
 	Long: `Display the current configuration for a profile.
 
 Examples:
-  nacos-cli profile show           # Show default config
-  nacos-cli profile show dev       # Show dev config
-  nacos-cli profile show prod      # Show prod config`,
+  acp-cli profile show           # Show default config
+  acp-cli profile show dev       # Show dev config
+  acp-cli profile show prod      # Show prod config`,
 	Args: cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		// Get profile name from args
@@ -166,7 +167,7 @@ Examples:
 		if _, err := os.Stat(configPath); os.IsNotExist(err) {
 			fmt.Printf("Profile '%s' does not exist.\n", profileName)
 			fmt.Printf("Config file: %s\n", configPath)
-			fmt.Println("\nRun 'nacos-cli profile edit " + profileName + "' to create it.")
+			fmt.Println("\nRun 'acp-cli profile edit " + profileName + "' to create it.")
 			return
 		}
 
@@ -181,8 +182,12 @@ Examples:
 		fmt.Printf("Profile: %s\n", profileName)
 		fmt.Printf("Config file: %s\n", configPath)
 		fmt.Println("─────────────────────────────────────────")
-		fmt.Printf("%-15s %s\n", "host:", cfg.Host)
-		fmt.Printf("%-15s %d\n", "port:", cfg.Port)
+		if cfg.Server != "" {
+			fmt.Printf("%-15s %s\n", "server:", cfg.Server)
+		} else {
+			fmt.Printf("%-15s %s\n", "host:", cfg.Host)
+			fmt.Printf("%-15s %d\n", "port:", cfg.Port)
+		}
 		fmt.Printf("%-15s %s\n", "auth-type:", cfg.AuthType)
 		switch cfg.AuthType {
 		case "aliyun":
@@ -190,6 +195,8 @@ Examples:
 			fmt.Printf("%-15s %s\n", "secret-key:", maskSensitiveValue(cfg.SecretKey))
 		case "sts-hiclaw":
 			fmt.Printf("%-15s %s\n", "credentials:", "from HICLAW_CONTROLLER_URL and HICLAW_AUTH_TOKEN_FILE env vars")
+		case "apikey":
+			fmt.Printf("%-15s %s\n", "apikey:", maskSensitiveValue(cfg.ApiKey))
 		default:
 			fmt.Printf("%-15s %s\n", "username:", maskSensitiveValue(cfg.Username))
 			fmt.Printf("%-15s %s\n", "password:", maskSensitiveValue(cfg.Password))

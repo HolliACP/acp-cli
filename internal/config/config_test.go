@@ -3,20 +3,21 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"gopkg.in/yaml.v3"
 )
 
 func TestSaveConfigEncryptsSensitiveFieldsAndLoadDecrypts(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 
 	configPath, err := GetProfileConfigPath("dev")
 	if err != nil {
 		t.Fatalf("get profile config path: %v", err)
 	}
 	cfg := &Config{
-		Host:          "market.hiclaw.io",
+		Host:          "acp-store.hollicube.com",
 		Port:          80,
 		AuthType:      "nacos",
 		Username:      "alice@example.com",
@@ -24,6 +25,7 @@ func TestSaveConfigEncryptsSensitiveFieldsAndLoadDecrypts(t *testing.T) {
 		AccessKey:     "access-key-value-for-test",
 		SecretKey:     "secret-key-value-for-test",
 		SecurityToken: "security-token-value-for-test",
+		ApiKey:        "apikey-value-for-test",
 		Namespace:     "test-ns",
 	}
 
@@ -49,6 +51,7 @@ func TestSaveConfigEncryptsSensitiveFieldsAndLoadDecrypts(t *testing.T) {
 		"accessKey":     raw.AccessKey,
 		"secretKey":     raw.SecretKey,
 		"securityToken": raw.SecurityToken,
+		"apiKey":        raw.ApiKey,
 	} {
 		if !isEncryptedValue(value) {
 			t.Fatalf("%s was not encrypted: %q", name, value)
@@ -63,7 +66,7 @@ func TestSaveConfigEncryptsSensitiveFieldsAndLoadDecrypts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat encryption key: %v", err)
 	}
-	if keyInfo.Mode().Perm() != 0600 {
+	if runtime.GOOS != "windows" && keyInfo.Mode().Perm() != 0600 {
 		t.Fatalf("encryption key mode = %v, want 0600", keyInfo.Mode().Perm())
 	}
 
@@ -75,14 +78,14 @@ func TestSaveConfigEncryptsSensitiveFieldsAndLoadDecrypts(t *testing.T) {
 		loaded.Password != cfg.Password ||
 		loaded.AccessKey != cfg.AccessKey ||
 		loaded.SecretKey != cfg.SecretKey ||
-		loaded.SecurityToken != cfg.SecurityToken {
+		loaded.SecurityToken != cfg.SecurityToken ||
+		loaded.ApiKey != cfg.ApiKey {
 		t.Fatalf("loaded credentials mismatch: got %+v want %+v", loaded, cfg)
 	}
 }
 
 func TestLoadConfigKeepsPlaintextLegacyConfigCompatible(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("HOME", homeDir)
+	homeDir := setTestHome(t)
 	configPath := filepath.Join(homeDir, "legacy.conf")
 	if err := os.WriteFile(configPath, []byte(`host: 127.0.0.1
 port: 8848
@@ -112,7 +115,7 @@ namespace: legacy-ns
 }
 
 func TestLoadOrCreateConfigMigratesPlaintextProfile(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 
 	configPath, err := GetProfileConfigPath("default")
 	if err != nil {
@@ -153,14 +156,14 @@ namespace: migration-ns
 }
 
 func TestLoadEncryptedConfigRequiresExistingKey(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	setTestHome(t)
 
 	configPath, err := GetProfileConfigPath("dev")
 	if err != nil {
 		t.Fatalf("get profile config path: %v", err)
 	}
 	cfg := &Config{
-		Host:     "market.hiclaw.io",
+		Host:     "acp-store.hollicube.com",
 		Port:     80,
 		AuthType: "nacos",
 		Username: "encrypted-user",
@@ -183,4 +186,29 @@ func TestLoadEncryptedConfigRequiresExistingKey(t *testing.T) {
 	if _, err := os.Stat(keyPath); !os.IsNotExist(err) {
 		t.Fatalf("encrypted load without key should not create a new key, stat err=%v", err)
 	}
+}
+
+func TestConfigServerTakesPriorityOverHostPort(t *testing.T) {
+	cfg := &Config{Server: "https://acp-store.hollicube.com", Host: "127.0.0.1", Port: 8848}
+	if got := cfg.GetServer(); got != "https://acp-store.hollicube.com" {
+		t.Fatalf("GetServer() = %q, want %q", got, "https://acp-store.hollicube.com")
+	}
+	if !cfg.IsComplete() {
+		t.Fatal("config with server should be complete")
+	}
+}
+
+func TestConfigGetServerFallsBackToHostPort(t *testing.T) {
+	cfg := &Config{Host: "127.0.0.1", Port: 8848}
+	if got := cfg.GetServer(); got != "127.0.0.1:8848" {
+		t.Fatalf("GetServer() = %q, want %q", got, "127.0.0.1:8848")
+	}
+}
+
+func setTestHome(t *testing.T) string {
+	t.Helper()
+	homeDir := t.TempDir()
+	t.Setenv("HOME", homeDir)
+	t.Setenv("USERPROFILE", homeDir)
+	return homeDir
 }

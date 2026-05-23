@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/help"
 	"github.com/spf13/cobra"
 )
 
@@ -14,7 +14,7 @@ var setConfigFile string
 var setConfigCmd = &cobra.Command{
 	Use:   "config-set [dataId] [group]",
 	Short: "Publish a configuration to Nacos",
-	Long:  help.ConfigSet.FormatForCLI("nacos-cli"),
+	Long:  help.ConfigSet.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
 		dataID := args[0]

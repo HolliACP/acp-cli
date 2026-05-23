@@ -2,8 +2,8 @@
 build/
 
 # Binary executable
-nacos-cli
-bin/nacos-cli
+acp-cli
+bin/acp-cli
 
 # IDE
 .idea/

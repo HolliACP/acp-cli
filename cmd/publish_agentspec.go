@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -24,7 +24,7 @@ var agentSpecPublishAll bool
 var publishAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-publish [agentSpecPath]",
 	Short: "[DEPRECATED] Upload then submit an agent spec draft for review (use agentspec-upload/agentspec-review/agentspec-release instead)",
-	Long:  help.AgentSpecPublish.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecPublish.FormatForCLI("acp-cli"),
 	Args:  cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		printAgentSpecPublishDeprecationWarning()

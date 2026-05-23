@@ -1,0 +1,27 @@
+# 存在此文件后 npm pack 会忽略 .gitignore，
+# 改由 package.json 的 "files" 字段做白名单。
+# 这里只列出额外想排除的内容（防止意外打包）。
+
+# Go 源码
+*.go
+cmd/
+internal/
+main.go
+go.mod
+go.sum
+
+# 构建脚本与配置
+Makefile
+*.sh
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 项目元数据
+CLAUDE.md
+memory/
+.claude/

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +23,7 @@ var (
 var listAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-list",
 	Short: "List all agent specs",
-	Long:  help.AgentSpecList.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecList.FormatForCLI("acp-cli"),
 	Run: func(cmd *cobra.Command, args []string) {
 		nacosClient := mustNewNacosClient()
 		agentSpecService := agentspec.NewAgentSpecService(nacosClient)

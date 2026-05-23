@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nacos-group/nacos-cli/internal/client"
+	"github.com/holliacp/acp-cli/internal/client"
 )
 
 func TestUploadSkillOnlyUploadsDraft(t *testing.T) {
@@ -60,7 +60,7 @@ func TestUploadSkillOnlyUploadsDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	nacosClient, err := client.NewNacosClient(strings.TrimPrefix(server.URL, "http://"), "test-ns", client.AuthTypeToken, "", "", "", "", "token")
+	nacosClient, err := client.NewNacosClient(server.URL, "test-ns", client.AuthTypeNone, "", "", "", "", "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestSubmitSkillSendsFormParams(t *testing.T) {
 	}))
 	defer server.Close()
 
-	nacosClient, err := client.NewNacosClient(strings.TrimPrefix(server.URL, "http://"), "test-ns", client.AuthTypeToken, "", "", "", "", "token")
+	nacosClient, err := client.NewNacosClient(server.URL, "test-ns", client.AuthTypeNone, "", "", "", "", "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

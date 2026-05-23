@@ -1,4 +1,4 @@
-# Nacos CLI
+# ACP CLI
 
 A powerful command-line tool for managing Nacos configuration center and AI skills, written in Go.
 
@@ -6,10 +6,9 @@ A powerful command-line tool for managing Nacos configuration center and AI skil
 
 - 🚀 Fast and lightweight - single binary with no dependencies
 - 💻 Interactive terminal mode with auto-completion
-- 🎯 Skill management - full lifecycle: upload → review → release, plus get/list/describe/sync
+- 🎯 Skill management - full lifecycle: upload → review → release, plus get/list/describe
 - 🤖 AgentSpec management - full lifecycle: upload → review → release, plus get/list/describe
 - 📝 Configuration management - list, get and set configurations
-- 🔄 Real-time skill synchronization with Nacos
 - 🌐 Namespace support for multi-environment management
 - 📦 Batch operations - upload all skills and agent specs at once
 - 🧾 Structured output - `--output json` on list/describe for scripting
@@ -21,30 +20,30 @@ A powerful command-line tool for managing Nacos configuration center and AI skil
 Use `npx` to run directly without installation:
 
 ```bash
-npx @nacos-group/cli --help
-npx @nacos-group/cli skill-list --host 127.0.0.1 --port 8848 -u nacos -p nacos
+npx @holliacp/acp-cli --help
+npx @holliacp/acp-cli skill-list --host 127.0.0.1 --port 8848 -u nacos -p nacos
 ```
 
 Or install globally via npm:
 
 ```bash
-npm install -g @nacos-group/cli
-nacos-cli --help
+npm install -g @holliacp/acp-cli
+acp-cli --help
 ```
 
 ### Download Binary
 
-Download the latest release from [GitHub Releases](https://github.com/nacos-group/nacos-cli/releases).
+Download the latest release from [GitHub Releases](https://github.com/holliacp/acp-cli/releases).
 
 ### Build from Source
 
 ```bash
 # Clone the repository
-git clone https://github.com/nacos-group/nacos-cli.git
-cd nacos-cli
+git clone https://github.com/holliacp/acp-cli.git
+cd acp-cli
 
 # Build
-go build -o nacos-cli
+go build -o acp-cli
 
 # Or use make
 make build
@@ -58,13 +57,13 @@ Run commands directly:
 
 ```bash
 # List all skills
-nacos-cli skill-list -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-list -s 127.0.0.1:8848 -u nacos -p nacos
 
 # Get a skill
-nacos-cli skill-get skill-creator -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-get skill-creator -s 127.0.0.1:8848 -u nacos -p nacos
 
 # Upload a skill
-nacos-cli skill-upload /path/to/skill -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-upload /path/to/skill -s 127.0.0.1:8848 -u nacos -p nacos
 ```
 
 ### Interactive Terminal Mode
@@ -72,16 +71,16 @@ nacos-cli skill-upload /path/to/skill -s 127.0.0.1:8848 -u nacos -p nacos
 Start an interactive session:
 
 ```bash
-nacos-cli -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli -s 127.0.0.1:8848 -u nacos -p nacos
 ```
 
 Once in terminal mode, you can run commands interactively:
 
 ```
-nacos> skill-list
-nacos> skill-get skill-creator
-nacos> config-list
-nacos> help
+acp> skill-list
+acp> skill-get skill-creator
+acp> config-list
+acp> help
 ```
 
 ## Commands
@@ -95,18 +94,18 @@ Agent specs follow a three-stage lifecycle aligned with the server:
 
 ```bash
 # CLI mode (pretty output by default)
-nacos-cli agentspec-list -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli agentspec-list -s 127.0.0.1:8848 -u nacos -p nacos
 
 # With filters
-nacos-cli agentspec-list --name my-agentspec --page 1 --size 20
+acp-cli agentspec-list --name my-agentspec --page 1 --size 20
 
 # Machine-readable output for scripts
-nacos-cli agentspec-list --output json
+acp-cli agentspec-list --output json
 
 # Terminal mode
-nacos> agentspec-list
-nacos> agentspec-list --name my-agentspec --page 2
-nacos> agentspec-list --output json
+acp> agentspec-list
+acp> agentspec-list --name my-agentspec --page 2
+acp> agentspec-list --output json
 ```
 
 #### Describe AgentSpec
@@ -114,11 +113,11 @@ nacos> agentspec-list --output json
 Show detail + version history (latest / editing / reviewing / online, plus per-version status):
 
 ```bash
-nacos-cli agentspec-describe my-agentspec
-nacos-cli agentspec-describe my-agentspec --output json
+acp-cli agentspec-describe my-agentspec
+acp-cli agentspec-describe my-agentspec --output json
 
 # Terminal mode
-nacos> agentspec-describe my-agentspec
+acp> agentspec-describe my-agentspec
 ```
 
 #### Get/Download AgentSpec
@@ -127,20 +126,20 @@ Download an agent spec to local directory (default: `~/.agentspecs`):
 
 ```bash
 # CLI mode
-nacos-cli agentspec-get my-agentspec -s 127.0.0.1:8848 -u nacos -p nacos
-nacos-cli agentspec-get my-agentspec -o /custom/path
+acp-cli agentspec-get my-agentspec -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli agentspec-get my-agentspec -o /custom/path
 
 # Download specific version
-nacos-cli agentspec-get my-agentspec --version v1
+acp-cli agentspec-get my-agentspec --version v1
 
 # Download by route label
-nacos-cli agentspec-get my-agentspec --label latest
+acp-cli agentspec-get my-agentspec --label latest
 
 # Download multiple agent specs
-nacos-cli agentspec-get spec1 spec2 spec3
+acp-cli agentspec-get spec1 spec2 spec3
 
 # Terminal mode
-nacos> agentspec-get my-agentspec
+acp> agentspec-get my-agentspec
 ```
 
 #### Upload AgentSpec
@@ -149,14 +148,14 @@ Upload an agent spec from local directory (creates or updates the `editing` vers
 
 ```bash
 # Upload single agent spec
-nacos-cli agentspec-upload /path/to/agentspec -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli agentspec-upload /path/to/agentspec -s 127.0.0.1:8848 -u nacos -p nacos
 
 # Upload all agent specs in a directory
-nacos-cli agentspec-upload --all /path/to/agentspecs/folder
+acp-cli agentspec-upload --all /path/to/agentspecs/folder
 
 # Terminal mode
-nacos> agentspec-upload /path/to/agentspec
-nacos> agentspec-upload --all /path/to/agentspecs
+acp> agentspec-upload /path/to/agentspec
+acp> agentspec-upload --all /path/to/agentspecs
 ```
 
 #### Review AgentSpec
@@ -165,10 +164,10 @@ Submit the current editing version for review (editing → reviewing). The serve
 review pipeline is asynchronous and eventually marks the version as `reviewed`.
 
 ```bash
-nacos-cli agentspec-review my-agentspec
+acp-cli agentspec-review my-agentspec
 
 # Terminal mode
-nacos> agentspec-review my-agentspec
+acp> agentspec-review my-agentspec
 ```
 
 #### Release AgentSpec
@@ -176,11 +175,11 @@ nacos> agentspec-review my-agentspec
 Publish an approved (reviewed) version online:
 
 ```bash
-nacos-cli agentspec-release my-agentspec --version 0.0.2
-nacos-cli agentspec-release my-agentspec --version 0.0.2 --update-latest=false
+acp-cli agentspec-release my-agentspec --version 0.0.2
+acp-cli agentspec-release my-agentspec --version 0.0.2 --update-latest=false
 
 # Terminal mode
-nacos> agentspec-release my-agentspec --version 0.0.2
+acp> agentspec-release my-agentspec --version 0.0.2
 ```
 
 > **Note**: if `agentspec-release` fails with `HTTP 400 parameter validate error`
@@ -198,8 +197,8 @@ above.
 
 ```bash
 # Legacy shortcut (deprecated)
-nacos-cli agentspec-publish /path/to/agentspec
-nacos-cli agentspec-publish --all /path/to/agentspecs/folder
+acp-cli agentspec-publish /path/to/agentspec
+acp-cli agentspec-publish --all /path/to/agentspecs/folder
 ```
 
 ### Skill Management
@@ -211,28 +210,28 @@ Skills follow the same three-stage lifecycle as agent specs:
 
 ```bash
 # CLI mode (pretty output by default)
-nacos-cli skill-list -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-list -s 127.0.0.1:8848 -u nacos -p nacos
 
 # With filters
-nacos-cli skill-list --name skill-creator --page 1 --size 20
+acp-cli skill-list --name skill-creator --page 1 --size 20
 
 # Machine-readable output for scripts
-nacos-cli skill-list --output json
+acp-cli skill-list --output json
 
 # Terminal mode
-nacos> skill-list
-nacos> skill-list --name skill-creator --page 2
-nacos> skill-list --output json
+acp> skill-list
+acp> skill-list --name skill-creator --page 2
+acp> skill-list --output json
 ```
 
 #### Describe Skill
 
 ```bash
-nacos-cli skill-describe skill-creator
-nacos-cli skill-describe skill-creator --output json
+acp-cli skill-describe skill-creator
+acp-cli skill-describe skill-creator --output json
 
 # Terminal mode
-nacos> skill-describe skill-creator
+acp> skill-describe skill-creator
 ```
 
 #### Get/Download Skill
@@ -241,11 +240,11 @@ Download a skill to local directory (default: `~/.skills`):
 
 ```bash
 # CLI mode
-nacos-cli skill-get skill-creator -s 127.0.0.1:8848 -u nacos -p nacos
-nacos-cli skill-get skill-creator -o /custom/path
+acp-cli skill-get skill-creator -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-get skill-creator -o /custom/path
 
 # Terminal mode
-nacos> skill-get skill-creator
+acp> skill-get skill-creator
 ```
 
 #### Upload Skill
@@ -254,14 +253,14 @@ Upload a skill from local directory (creates or updates the `editing` version):
 
 ```bash
 # Upload single skill
-nacos-cli skill-upload /path/to/skill -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli skill-upload /path/to/skill -s 127.0.0.1:8848 -u nacos -p nacos
 
 # Upload all skills in a directory
-nacos-cli skill-upload --all /path/to/skills/folder
+acp-cli skill-upload --all /path/to/skills/folder
 
 # Terminal mode
-nacos> skill-upload /path/to/skill
-nacos> skill-upload --all /path/to/skills
+acp> skill-upload /path/to/skill
+acp> skill-upload --all /path/to/skills
 ```
 
 #### Review Skill
@@ -269,10 +268,10 @@ nacos> skill-upload --all /path/to/skills
 Submit the current editing version for review (editing → reviewing):
 
 ```bash
-nacos-cli skill-review skill-creator
+acp-cli skill-review skill-creator
 
 # Terminal mode
-nacos> skill-review skill-creator
+acp> skill-review skill-creator
 ```
 
 #### Release Skill
@@ -280,11 +279,11 @@ nacos> skill-review skill-creator
 Publish an approved (reviewed) version online:
 
 ```bash
-nacos-cli skill-release skill-creator --version 0.0.2
-nacos-cli skill-release skill-creator --version 0.0.2 --update-latest=false
+acp-cli skill-release skill-creator --version 0.0.2
+acp-cli skill-release skill-creator --version 0.0.2 --update-latest=false
 
 # Terminal mode
-nacos> skill-release skill-creator --version 0.0.2
+acp> skill-release skill-creator --version 0.0.2
 ```
 
 > Same async-pipeline note as `agentspec-release`: if `skill-release` returns
@@ -298,28 +297,9 @@ nacos> skill-release skill-creator --version 0.0.2
 
 ```bash
 # Legacy shortcut (deprecated)
-nacos-cli skill-publish /path/to/skill
-nacos-cli skill-publish --all /path/to/skills/folder
+acp-cli skill-publish /path/to/skill
+acp-cli skill-publish --all /path/to/skills/folder
 ```
-
-#### Sync Skill
-
-Real-time synchronization - automatically syncs local skills when they change in Nacos:
-
-```bash
-# Sync single skill (CLI mode only)
-nacos-cli skill-sync skill-creator -s 127.0.0.1:8848 -u nacos -p nacos
-
-# Sync multiple skills
-nacos-cli skill-sync skill-creator skill-analyzer
-
-# Sync all skills
-nacos-cli skill-sync --all
-
-# Press Ctrl+C to stop synchronization
-```
-
-**Note**: `skill-sync` is only available in CLI mode, not in terminal mode.
 
 ### Configuration Management
 
@@ -327,27 +307,27 @@ nacos-cli skill-sync --all
 
 ```bash
 # CLI mode
-nacos-cli config-list -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli config-list -s 127.0.0.1:8848 -u nacos -p nacos
 
 # With filters
-nacos-cli config-list --data-id myconfig --group DEFAULT_GROUP
+acp-cli config-list --data-id myconfig --group DEFAULT_GROUP
 
 # With pagination
-nacos-cli config-list --page 1 --size 20
+acp-cli config-list --page 1 --size 20
 
 # Terminal mode
-nacos> config-list
-nacos> config-list --data-id myconfig --page 2
+acp> config-list
+acp> config-list --data-id myconfig --page 2
 ```
 
 #### Get Configuration
 
 ```bash
 # CLI mode
-nacos-cli config-get myconfig DEFAULT_GROUP -s 127.0.0.1:8848 -u nacos -p nacos
+acp-cli config-get myconfig DEFAULT_GROUP -s 127.0.0.1:8848 -u nacos -p nacos
 
 # Terminal mode
-nacos> config-get myconfig DEFAULT_GROUP
+acp> config-get myconfig DEFAULT_GROUP
 ```
 
 ### Terminal Commands
@@ -355,25 +335,31 @@ nacos> config-get myconfig DEFAULT_GROUP
 When in interactive terminal mode:
 
 ```bash
-nacos> help           # Show all available commands
-nacos> server         # Show server information
-nacos> ns             # Show current namespace
-nacos> ns production  # Switch to production namespace
-nacos> clear          # Clear screen
-nacos> quit           # Exit terminal
+acp> help           # Show all available commands
+acp> server         # Show server information
+acp> ns             # Show current namespace
+acp> ns production  # Switch to production namespace
+acp> clear          # Clear screen
+acp> quit           # Exit terminal
 ```
 
 ## Global Flags
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
-| --host | | market.hiclaw.io when `--host` and `--port` are both omitted; otherwise 127.0.0.1 when only `--port` is provided | Nacos server host |
-| --port | | 80 when `--host` and `--port` are both omitted; otherwise 8848 when omitted after `--host` | Nacos server port |
-| --server | -s | market.hiclaw.io:80 when no host/port is provided | Nacos server address (deprecated, use --host and --port) |
-| --username | -u | nacos | Nacos username |
-| --password | -p | nacos | Nacos password |
+| --host | | acp-store.hollicube.com when `--host` and `--port` are both omitted; otherwise 127.0.0.1 when only `--port` is provided | Nacos server host |
+| --port | | 8848 when omitted after `--host`; 80 is used by the generated default profile | Nacos server port |
+| --server | -s | acp-store.hollicube.com:80 when no host/port/profile config is provided | Nacos server address (deprecated, use --host and --port) |
+| --username | -u | | Nacos username |
+| --password | -p | | Nacos password |
 | --namespace | -n | (empty/public) | Nacos namespace ID |
 | --config | -c | | Path to configuration file |
+| --profile | | default | Profile name (`~/.acp-cli/<profile>.conf`) |
+| --auth-type | | inferred from credentials or `none` | Auth type: nacos, aliyun, or sts-hiclaw |
+| --access-key | | | AccessKey for aliyun/sts-hiclaw auth |
+| --secret-key | | | SecretKey for aliyun/sts-hiclaw auth |
+| --security-token | | | STS SecurityToken for sts-hiclaw auth |
+| --verbose | | false | Enable verbose/debug output |
 | --help | -h | | Show help information |
 
 ## Profile Configuration
@@ -382,16 +368,16 @@ Use `profile edit` to create or update a profile configuration:
 
 ```bash
 # Create or update the default profile
-nacos-cli profile edit
+acp-cli profile edit
 
 # Create or update a named profile
-nacos-cli profile edit dev
+acp-cli profile edit dev
 
 # Use the profile
-nacos-cli --profile dev skill-list
+acp-cli --profile dev skill-list
 ```
 
-Profile files are stored under `~/.nacos-cli/<profile>.conf`. They are YAML
+Profile files are stored under `~/.acp-cli/<profile>.conf`. They are YAML
 files managed by the CLI, and sensitive fields are encrypted before they are
 saved.
 
@@ -408,7 +394,7 @@ namespace: ""
 
 Sensitive fields (`username`, `password`, `accessKey`, `secretKey`, and
 `securityToken`) are encrypted with AES-256-GCM before being saved by the CLI.
-The local encryption key is stored at `~/.nacos-cli/key` with `0600`
+The local encryption key is stored at `~/.acp-cli/key` with `0600`
 permissions. Existing plaintext config files remain readable for backward
 compatibility; the next profile load or `profile edit` rewrites sensitive fields
 in encrypted form.
@@ -424,23 +410,23 @@ Configuration values are applied in the following priority order:
 Supported environment variables:
 
 ```bash
-export NACOS_HOST=127.0.0.1
-export NACOS_PORT=8848
-export NACOS_NAMESPACE=xxx
+export HOLLIACP_HOST=127.0.0.1
+export HOLLIACP_PORT=8848
+export HOLLIACP_NAMESPACE=xxx
 ```
 
 For example:
-- `nacos-cli --config ./local.conf --host 10.0.0.1` - Uses `10.0.0.1` from command line, other values from config file
-- `NACOS_HOST=127.0.0.1 NACOS_PORT=8848 NACOS_NAMESPACE=xxx nacos-cli skill-list` - Uses environment variables when command line and config file values are not provided
-- `nacos-cli` - Uses default `market.hiclaw.io:80` when neither `--host` nor `--port` is provided
-- `nacos-cli --host 127.0.0.1` - Uses `127.0.0.1:8848` because `--host` was provided without `--port`
-- `nacos-cli --port 8849` - Uses `127.0.0.1:8849` because only `--port` was provided
-- `nacos-cli --config ./local.conf` - Uses all values from config file
+- `acp-cli --config ./local.conf --host 10.0.0.1` - Uses `10.0.0.1` from command line, other values from config file
+- `HOLLIACP_HOST=127.0.0.1 HOLLIACP_PORT=8848 HOLLIACP_NAMESPACE=xxx acp-cli skill-list` - Uses environment variables when command line and config file values are not provided
+- `acp-cli` - Uses default `acp-store.hollicube.com:80` when neither `--host` nor `--port` is provided
+- `acp-cli --host 127.0.0.1` - Uses `127.0.0.1:8848` because `--host` was provided without `--port`
+- `acp-cli --port 8849` - Uses `127.0.0.1:8849` because only `--port` was provided
+- `acp-cli --config ./local.conf` - Uses all values from config file
 
 ## Project Structure
 
 ```
-nacos-cli/
+acp-cli/
 ├── cmd/                       # CLI commands
 │   ├── root.go                # Root command / global flags
 │   ├── list_skill.go          # skill-list
@@ -450,7 +436,6 @@ nacos-cli/
 │   ├── review_skill.go        # skill-review
 │   ├── release_skill.go       # skill-release
 │   ├── publish_skill.go       # skill-publish (deprecated wrapper)
-│   ├── sync_skill.go          # skill-sync
 │   ├── list_agentspec.go      # agentspec-list
 │   ├── describe_agentspec.go  # agentspec-describe
 │   ├── get_agentspec.go       # agentspec-get
@@ -467,82 +452,16 @@ nacos-cli/
 │   ├── client/                # Nacos client
 │   ├── skill/                 # Skill service
 │   ├── agentspec/             # AgentSpec service
-│   ├── sync/                  # Sync service
+│   ├── config/                # Profile config and credential encryption
 │   ├── listener/              # Config listener
 │   ├── terminal/              # Interactive terminal implementation
-│   └── help/                  # Help system
+│   ├── help/                  # Help system
+│   └── util/                  # Path and output helpers
 ├── main.go
 ├── go.mod
 └── README.md
 ```
 
-## Development
-
-### Prerequisites
-
-- Go 1.21 or higher
-- Nacos server (2.x recommended)
-
-### Build
-
-```bash
-# Build binary
-make build
-
-# Or manually
-go build -o nacos-cli
-```
-
-### Run Tests
-
-```bash
-# Run test script
-./test.sh
-
-# Or test specific commands
-go run main.go skill-list -s 127.0.0.1:8848 -u nacos -p nacos
-```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
 ## License
 
 MIT License
-
-## Changelog
-
-### v1.0.4 (2026-05-08)
-
-- Aligned `agentspec-*` commands with `skill-*` around the full server lifecycle
-  (`upload` → `review` → `release`), plus new `agentspec-describe` / `skill-describe`
-- Added `--output pretty|json` on `*-list` and `*-describe` for scripting
-- `agentspec-publish` / `skill-publish` are now deprecated wrappers that run
-  `upload` + `review` and emit a deprecation warning
-- `*-release` now prints a targeted hint when failing with `HTTP 400 parameter
-  validate error`, pointing to the async review pipeline timing issue
-
-### v0.2.0 (2026-01-28)
-
-- Rewritten in Go for better performance and portability
-- Added skill management commands (list, get, upload, sync)
-- Added agent spec management commands (list, get, upload)
-- Added real-time skill synchronization with Nacos
-- Added interactive terminal mode with auto-completion
-- Added batch upload support for multiple skills and agent specs
-- Added configuration management commands
-- Improved error handling and user experience
-- Removed all emoji clutter from terminal output
-
-### v0.1.0 (2026-01-27)
-
-- Initial Python version release
-- Basic configuration management
-- Basic service discovery

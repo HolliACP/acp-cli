@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -26,7 +26,7 @@ const defaultDescLimit = 200
 var listSkillCmd = &cobra.Command{
 	Use:   "skill-list",
 	Short: "List all skills",
-	Long:  help.SkillList.FormatForCLI("nacos-cli"),
+	Long:  help.SkillList.FormatForCLI("acp-cli"),
 	Run: func(cmd *cobra.Command, args []string) {
 		// Create Nacos client
 		nacosClient := mustNewNacosClient()

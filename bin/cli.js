@@ -5,9 +5,9 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-// Fixed nacos-cli binary version
+// Fixed acp-cli binary version
 // npm package version is independent from binary version
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 
 // Detect platform and architecture
 function getBinaryName() {
@@ -48,7 +48,7 @@ function getBinaryName() {
       process.exit(1);
   }
 
-  return `nacos-cli-${VERSION}-${platformName}-${archName}${ext}`;
+  return `acp-cli-${VERSION}-${platformName}-${archName}${ext}`;
 }
 
 // Get binary path

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/util"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/util"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +19,7 @@ var agentSpecDescribeOutput string // pretty (default) | json
 var describeAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-describe [agentSpecName]",
 	Short: "Show detailed info of an agent spec, including version list and per-version status",
-	Long:  help.AgentSpecDescribe.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecDescribe.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		nacosClient := mustNewNacosClient()

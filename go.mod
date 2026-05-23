@@ -1,4 +1,4 @@
-module github.com/nacos-group/nacos-cli
+module github.com/holliacp/acp-cli
 
 go 1.21
 

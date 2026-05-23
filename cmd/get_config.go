@@ -3,14 +3,14 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/help"
 	"github.com/spf13/cobra"
 )
 
 var getConfigCmd = &cobra.Command{
 	Use:   "config-get [dataId] [group]",
 	Short: "Get a specific configuration",
-	Long:  help.ConfigGet.FormatForCLI("nacos-cli"),
+	Long:  help.ConfigGet.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
 		dataID := args[0]

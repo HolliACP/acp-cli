@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +23,7 @@ var publishAll bool
 var publishSkillCmd = &cobra.Command{
 	Use:   "skill-publish [skillPath]",
 	Short: "[DEPRECATED] Upload then submit a skill draft for review (use skill-upload/skill-review/skill-release instead)",
-	Long:  help.SkillPublish.FormatForCLI("nacos-cli"),
+	Long:  help.SkillPublish.FormatForCLI("acp-cli"),
 	Args:  cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		printPublishDeprecationWarning()

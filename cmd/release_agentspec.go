@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nacos-group/nacos-cli/internal/agentspec"
-	"github.com/nacos-group/nacos-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/agentspec"
+	"github.com/holliacp/acp-cli/internal/help"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +17,7 @@ var (
 var releaseAgentSpecCmd = &cobra.Command{
 	Use:   "agentspec-release [agentSpecName]",
 	Short: "Release an approved agent spec version (reviewing -> online)",
-	Long:  help.AgentSpecRelease.FormatForCLI("nacos-cli"),
+	Long:  help.AgentSpecRelease.FormatForCLI("acp-cli"),
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if agentSpecReleaseVersion == "" {

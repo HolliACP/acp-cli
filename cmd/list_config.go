@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/help"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +17,7 @@ var (
 var listConfigCmd = &cobra.Command{
 	Use:   "config-list",
 	Short: "List all configurations",
-	Long:  help.ConfigList.FormatForCLI("nacos-cli"),
+	Long:  help.ConfigList.FormatForCLI("acp-cli"),
 	Run: func(cmd *cobra.Command, args []string) {
 		// Create Nacos client
 		nacosClient := mustNewNacosClient()

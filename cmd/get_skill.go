@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nacos-group/nacos-cli/internal/help"
-	"github.com/nacos-group/nacos-cli/internal/skill"
+	"github.com/holliacp/acp-cli/internal/help"
+	"github.com/holliacp/acp-cli/internal/skill"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +20,7 @@ var (
 var getSkillCmd = &cobra.Command{
 	Use:   "skill-get [skillName...]",
 	Short: "Get one or more skills and download them locally",
-	Long:  help.SkillGet.FormatForCLI("nacos-cli"),
+	Long:  help.SkillGet.FormatForCLI("acp-cli"),
 	Args:  cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		skillNames := args
